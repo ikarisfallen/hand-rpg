@@ -134,16 +134,17 @@ function buildTurnButtons() {
 // right one, or under both.
 //   edge layer e (see .edge)  is at the bottom when the card is turned  shows
 //   2 (bottom)                0°                                         nothing
-//   1 (right)                 90°                                        left
+//   3 (left)                  90° anticlockwise (270°)                   left
 //   0 (top)                   180°                                       both
-//   3 (left)                  270°                                       right
+//   1 (right)                 90° clockwise                              right
+// Every mark sits in the top half of the card: across the top, and at the top of each side.
 // An edge layer reads upside down at the bottom, so its own right half sits under the left
 // escalation.
-const TRACK_MARKS = [["l r", 0], ["l", 1], ["", 2], ["r", 3]]
+const TRACK_MARKS = [["l r", 0], ["r", 1], ["", 2], ["l", 3]]
   .map(([halves, e]) => `<div class="track" style="--e:${e}">${halves.split(" ").filter(Boolean)
     .map((h) => `<i class="mk ${h === "l" ? "right" : "left"}"></i>`).join("")}</div>`).join("");
 // Turn for each state: none, left, both, right.
-const trackTurn = ([l, r]) => (l && r ? 180 : l ? 90 : r ? 270 : 0);
+const trackTurn = ([l, r]) => (l && r ? 180 : l ? 270 : r ? 90 : 0);
 
 // ---------- Building the equipment cards ----------
 
