@@ -603,9 +603,17 @@ function guardTargets() {
   return state.gear.slice();
 }
 
+// Clicking a card that can go down (soaking a hit) or up (spending points) first shows a
+// preview of it before and after; the change happens only on Confirm.
 function onGearClick(g) {
   const P = state.play;
-  if (P.phase === "guard" && guardTargets().includes(g)) {
+  if (P.phase === "guard" && guardTargets().includes(g)) openPreview(g, -1);
+  else if (P.phase === "reward" && rewardTargets().includes(g)) openPreview(g, 1);
+}
+
+function applyChange(g, dir) {
+  const P = state.play;
+  if (dir < 0 && P.phase === "guard" && guardTargets().includes(g)) {
     const soak = soakValue(g), asGuard = g === roleCard("Guard"), name = itemName(g);
     P.damage.left = Math.max(0, P.damage.left - soak);
     stepGear(g, -1);
@@ -613,13 +621,61 @@ function onGearClick(g) {
     if (P.damage.left === 0) nextHit();
     else checkSoak();
     render();
-  } else if (P.phase === "reward" && rewardTargets().includes(g)) {
+  } else if (dir > 0 && P.phase === "reward" && rewardTargets().includes(g)) {
     P.points -= upgradeCost(g);
     stepGear(g, 1);
     P.log.push(`${g.def.icon} ${itemName(g)} goes up to level ${g.level}.`);
     if (!P.points || !rewardTargets().length) afterReward();
     render();
   }
+}
+
+// The preview: the card's current level on the left, an arrow, and the level it would go to on
+// the right (or "Lost" when a level-1 card soaks), with what it soaks or costs, Confirm and Cancel.
+function previewHalf(g, level) {
+  if (level < 1)
+    return `<div class="gprev lost"><div class="lostmark">${emo(g.def.icon)}<b>Lost</b><small>gone for the rest of the game</small></div></div>`;
+  const side = level >= 3 ? "side-b" : "";
+  return `<div class="gprev"><div class="gprev-card"><div class="face gear-face ${side}">${gearHalf(g.def, level)}</div></div></div>`;
+}
+
+function openPreview(g, dir) {
+  closePreview();
+  const P = state.play;
+  const to = g.level + dir;
+  let what;
+  if (dir < 0) {
+    const soak = soakValue(g), left = P.damage.left;
+    const asGuard = g === roleCard("Guard") ? ` (${stat(g, "guard")} +${GEAR_RULES.guardBonus} as the Guard)` : "";
+    what = `<b>Downgrade:</b> ${esc(itemName(g))} soaks ${soak}${asGuard} of ${left} damage${soak >= left ? ", which covers the hit" : `, leaving ${left - soak}`}.`
+      + (to < 1 ? ` <b class="warn">It is at level 1, so it is lost.</b>` : ` It goes down to level ${to}.`);
+  } else {
+    const cost = upgradeCost(g);
+    what = `<b>Upgrade:</b> ${esc(itemName(g))} goes up to level ${to} for ${cost} of your ${P.points} point${P.points > 1 ? "s" : ""}.`;
+  }
+  const box = document.createElement("div");
+  box.id = "preview";
+  box.className = dir < 0 ? "down" : "up";
+  box.innerHTML = `
+    <div class="pv-box" role="dialog" aria-label="${dir < 0 ? "Downgrade" : "Upgrade"} preview">
+      <div class="pv-cards">
+        <div class="pv-col"><small>Now · Level ${g.level}</small>${previewHalf(g, g.level)}</div>
+        <div class="pv-arrow">${dir < 0 ? "→" : "→"}</div>
+        <div class="pv-col"><small>${to < 1 ? "After" : `After · Level ${to}`}</small>${previewHalf(g, to)}</div>
+      </div>
+      <p class="pv-what">${what}</p>
+      <div class="pv-buttons"><button type="button" class="pv-ok">${dir < 0 ? "Downgrade it" : "Upgrade it"}</button><button type="button" class="pv-cancel">Cancel</button></div>
+    </div>`;
+  box.style.zoom = state.zoom || 1;
+  document.body.appendChild(box);
+  box.querySelector(".pv-ok").addEventListener("click", () => { closePreview(); applyChange(g, dir); });
+  box.querySelector(".pv-cancel").addEventListener("click", closePreview);
+  box.addEventListener("click", (ev) => { if (ev.target === box) closePreview(); });
+  box.querySelector(".pv-ok").focus();
+}
+
+function closePreview() {
+  $("preview")?.remove();
 }
 
 // After a hit is soaked: the early hit goes on to the result, the late one back to trying again.
@@ -752,9 +808,9 @@ function renderPlay(byType, solved, sit) {
     const d = P.damage;
     const n = guardTargets().length;
     const g = roleCard("Guard");
-    prompt = `<b>${d.kind === "early" ? "Early hit (they acted first)" : "Late hit (the escalation)"}: ${d.left} damage to soak.</b> Click any card to turn it down a level and soak its 🛡${g ? `; the Guard soaks the value in brackets (${esc(itemName(g))}: ${soakValue(g)})` : ""}. A card soaking at level 1 is lost.`;
+    prompt = `<b>${d.kind === "early" ? "Early hit (they acted first)" : "Late hit (the escalation)"}: ${d.left} damage to soak.</b> Click a card with a <b class="down">red border</b> to see it turned down a level, soaking its 🛡${g ? `; the Guard soaks the value in brackets (${esc(itemName(g))}: ${soakValue(g)})` : ""}. A card soaking at level 1 is lost.`;
   } else if (P.phase === "reward") {
-    prompt = `<b>${P.result === "won" ? "Success" : "Not enough, but you learn"}: ${emo("⬆️")} ${P.points} point${P.points > 1 ? "s" : ""} left.</b> Click equipment to turn it up a level: it costs the level it is at (1→2 costs 1, 2→3 costs 2, 3→4 costs 3). Points you don't spend are lost.`;
+    prompt = `<b>${P.result === "won" ? "Success" : "Not enough, but you learn"}: ${emo("⬆️")} ${P.points} point${P.points > 1 ? "s" : ""} left.</b> Click a card with a <b class="up">green border</b> to see it turned up a level: it costs the level it is at (1→2 costs 1, 2→3 costs 2, 3→4 costs 3). Points you don't spend are lost.`;
     buttons = `<button type="button" id="btn-skip">Done upgrading</button>`;
   } else if (P.phase === "won") prompt = "<b>Situation resolved.</b> Move on to the next one.";
   else if (P.phase === "victory") prompt = "<b>Act III is resolved: the story is yours. You win!</b> Start a new run to play again.";
@@ -789,6 +845,7 @@ function init() {
     newRun();
   });
   document.addEventListener("keydown", (ev) => {
+    if ($("preview")) { if (ev.key === "Escape") closePreview(); return; }
     const n = Number(ev.code.replace("Digit", ""));
     if (n >= 1 && n <= FAN) turn(state.stack[n], ev.shiftKey ? -1 : 1);
     else if (ev.key === "n") nextSituation();

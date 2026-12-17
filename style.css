@@ -405,8 +405,9 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-si
 
 .card.gear { pointer-events: auto; }
 .card.gear.can-guard, .card.gear.can-upgrade { cursor: pointer; }
-.card.gear.can-guard .face { box-shadow: 0 0 0 3px #e3a43b, 0 6px 18px rgba(0,0,0,.45); }
-.card.gear.can-upgrade .face { box-shadow: 0 0 0 3px var(--good), 0 6px 18px rgba(0,0,0,.45); }
+/* Red: clicking turns it down (soaking a hit). Green: clicking turns it up (spending points). */
+.card.gear.can-guard .face { box-shadow: 0 0 0 4px #e0473a, 0 0 14px 2px rgba(224,71,58,.6), 0 6px 18px rgba(0,0,0,.45); }
+.card.gear.can-upgrade .face { box-shadow: 0 0 0 4px #4fd06e, 0 0 14px 2px rgba(79,208,110,.55), 0 6px 18px rgba(0,0,0,.45); }
 /* Every equipment card hops up a little under the pointer. */
 .card.gear:hover { translate: 0 calc(var(--card) * -0.06); }
 
@@ -614,3 +615,41 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-si
 
 /* Damage per hit, beside the pace. */
 .front .head .pace.dmg { margin-left: 1.6cqw; color: #8a2f22; }
+
+/* ---------- Upgrade / downgrade preview ---------- */
+
+#preview {
+  position: fixed; inset: 0; z-index: 1000;
+  display: grid; place-items: center;
+  background: rgba(10, 8, 6, .6);
+}
+#preview .pv-box {
+  background: var(--panel); border-radius: 12px; padding: 16px 18px;
+  border: 3px solid var(--pv); box-shadow: 0 12px 40px rgba(0,0,0,.6);
+  max-width: calc(var(--card) * 1.5 + 120px);
+}
+#preview.down { --pv: #e0473a; }
+#preview.up { --pv: #4fd06e; }
+#preview .pv-cards { display: flex; align-items: center; justify-content: center; gap: 14px; }
+#preview .pv-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#preview .pv-col small { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+#preview .pv-col:last-child small { color: var(--pv); }
+#preview .pv-arrow { font-size: 40px; font-weight: 800; color: var(--pv); }
+/* One level: the card's left half, clipped from a full-size card so it prints as in the hand. */
+#preview .gprev { width: calc(var(--card) / 2); height: var(--card); overflow: hidden; border-radius: 10px; position: relative; }
+#preview .gprev-card { position: relative; width: var(--card); height: var(--card); container-type: size; }
+#preview .gprev-card .gico { right: auto; left: 25%; top: 56%; translate: -50% -50%; font-size: 15cqw; }   /* whole, in the empty middle of the half */
+#preview .pv-col:last-child .gprev { box-shadow: 0 0 0 3px var(--pv); }
+#preview .gprev.lost { display: grid; place-items: center; background: repeating-linear-gradient(135deg, #3a1d19 0 10px, #2c1613 10px 20px); }
+#preview .lostmark { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 8px; color: #ff9a88; }
+#preview .lostmark .emo { font-size: 44px; filter: grayscale(1); opacity: .6; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+#preview .lostmark b { font-size: 22px; letter-spacing: .12em; text-transform: uppercase; }
+#preview .lostmark small { font-size: 12px; color: var(--dim); }
+#preview .pv-what { margin: 14px 0 12px; font-size: 14.5px; line-height: 1.45; color: var(--sand); }
+#preview .pv-what b { color: var(--pv); }
+#preview .pv-what .warn { color: #ff9a88; }
+#preview .pv-buttons { display: flex; gap: 10px; }
+#preview .pv-buttons button { flex: 1; font-size: 16px; font-weight: 700; padding: 9px 12px; }
+#preview .pv-ok { background: var(--pv); border-color: var(--pv); color: #1b1410; }
+#prompt b.down { color: #ff7a6b; }
+#prompt b.up { color: #6fe08a; }
