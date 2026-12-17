@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hand RPG – Situation Builder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="table">
+    <section id="hand-area" aria-label="Left hand">
+      <div id="hand"></div>
+      <div id="actions">
+        <button id="btn-next" type="button">Next situation</button>
+        <button id="btn-shuffle" type="button">New run</button>
+        <label class="length">Act II situations
+          <select id="acts"><option value="1" selected>1 (typical)</option><option value="2">2</option><option value="3">3</option></select>
+        </label>
+      </div>
+    </section>
+
+    <section id="gear-area" aria-label="Right hand">
+      <div id="gear-hand"></div>
+      <div id="calc" aria-live="polite"></div>
+      <div id="play">
+        <div id="approaches"></div>
+        <p id="prompt"></p>
+        <div id="prompt-buttons"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="cards.js"></script>
+  <script src="equipment.js"></script>
+  <script src="builder.js"></script>
+</body>
+</html>

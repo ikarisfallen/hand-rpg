@@ -1,0 +1,617 @@
+:root {
+  --bg: #1c1814;
+  --panel: #2a231c;
+  --line: #4a3d30;
+  --sand: #eadfc6;
+  --dim: #a89a84;
+  --paper: #f1e6cc;
+  --paper-2: #e4d5b2;
+  --ink: #2b2118;
+  --good: #6fb07c;
+  --bad: #d0594a;
+
+  --card: min(255px, 54vw);          /* both hands use the same size */
+  --off: calc(var(--card) * 0.215);   /* how far each fanned card sticks up */
+  --band: calc(var(--card) * 0.19);   /* depth of one edge band, and the corner squares */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: radial-gradient(ellipse at 30% 40%, #2b241d, var(--bg) 70%);
+  color: var(--sand);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+
+#table {
+  max-width: 1640px;
+  margin: 0 auto;
+  padding: 12px 24px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 48px;
+  align-items: flex-start;
+}
+
+/* ---------- The hand ---------- */
+
+#hand-area { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+
+#hand {
+  position: relative;
+  width: var(--card);
+  height: calc(var(--card) + var(--off) * 4 + 16px);
+  perspective: 1600px;
+}
+
+
+.card {
+  --slot: 4;
+  --dx: 0px;
+  --dy: 0px;
+  --rot: 0deg;
+  --tilt: 0deg;
+  --flip: 180deg;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--card);
+  height: var(--card);
+  transform-style: preserve-3d;
+  transform:
+    translate(var(--dx), calc(var(--off) * var(--slot) + var(--dy)))
+    rotate(var(--tilt))
+    rotate(var(--rot))
+    rotateY(var(--flip));
+  transition: transform 0.45s cubic-bezier(.3,.7,.3,1), translate 0.15s, filter 0.2s;
+  container-type: size;
+  user-select: none;
+}
+.card.situation { cursor: pointer; }
+.card.rest { pointer-events: none; }
+
+.face {
+  position: absolute;
+  inset: 0;
+  border-radius: 4.5cqw;
+  backface-visibility: hidden;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--paper), var(--paper-2));
+  color: var(--ink);
+  box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 6px 18px rgba(0,0,0,.45);
+}
+.face.back { transform: rotateY(180deg); }
+
+/* A fanned card glows by how its top edge fits the situation. */
+.card.fan.ok .face.back { box-shadow: 0 0 0 3px var(--good), 0 6px 18px rgba(0,0,0,.45); }
+.card.fan.clash .face.back { box-shadow: 0 0 0 3px var(--bad), 0 6px 18px rgba(0,0,0,.45); }
+
+/* ---------- Element side: four edge bands ---------- */
+
+/* Each edge layer holds one band plus the corner square to its left; turning the layer by
+   90° steps puts the four of them round the card. Bands run to the card's edge. */
+.edge {
+  position: absolute;
+  inset: 0;
+  transform: rotate(calc(var(--e) * 90deg));
+}
+.band {
+  position: absolute;
+  left: var(--band);
+  top: 0;
+  width: calc(100% - var(--band) * 2);
+  height: var(--band);
+  background: var(--c);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 1.6cqw;
+  padding: 0 2cqw;
+  text-shadow: 0 1px 1px rgba(0,0,0,.35);
+}
+.corner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--band);
+  height: var(--band);
+}
+.band .ico { width: 6.4cqw; height: 6.4cqw; flex: none; }
+.band .ico svg { width: 100%; height: 100%; display: block; }
+.band .txt { display: flex; flex-direction: column; align-items: center; gap: 0.3cqw; line-height: 1.05; min-width: 0; }
+.band .who { font-size: 3.9cqw; }
+.band .who b { font-size: 5cqw; }
+.band .who:has(.cpt) b { white-space: nowrap; }
+.band small { font-size: 3.1cqw; letter-spacing: 0.14em; text-transform: uppercase; opacity: .85; }
+.band b { font-size: 4.5cqw; font-weight: 700; }
+.band i { font-size: 3.7cqw; font-style: normal; opacity: .92; }
+
+/* Corner squares hold the approaches, + and − in turn round the card. On screen each one is
+   turned back against the card's own turn, so it always reads upright. */
+.corner { background: #e9dcbc; color: var(--ink); box-shadow: 0 0 0 1px rgba(43,33,24,.18) inset; }
+/* Icon in the card's outer corner; + or − in a circle at the inner corner. */
+.corner .emo, .corner .sign, .corner .aname {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  transform: rotate(-45deg);   /* printed on the diagonal, top pointing out of the corner */
+}
+.corner .emo {
+  left: 0.6cqw; top: 0.6cqw;
+  width: 8.4cqw; height: 8.4cqw;
+  font-size: 6.4cqw;
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+}
+.corner .sign {
+  right: 1.2cqw; bottom: 1.2cqw;
+  width: 6.4cqw; height: 6.4cqw;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 5cqw;
+  font-weight: 800;
+}
+/* The approach's name, across the middle of the corner on the same diagonal. */
+.corner .aname {
+  left: 50%; top: 50%;
+  width: 26cqw; margin-left: -13cqw; margin-top: -2.1cqw; height: 4.2cqw;
+  font-size: 3.6cqw; font-weight: 800; letter-spacing: .02em; text-transform: uppercase;
+  white-space: nowrap;
+}
+/* A + element whose + corner shows the Main's approach scores: its corner and + light up. */
+.edge.plus-hit .corner { background: #f2c14e; box-shadow: 0 0 0 0.9cqw #b07d12 inset; }
+.edge.plus-hit .bsign.plus { background: #f2c14e; color: var(--ink); box-shadow: 0 0 0 0.6cqw #fff; }
+/* The band's own + and −: + at its left end, − at its right, by the corners they mean. */
+.band { justify-content: space-between; }
+.band .txt { flex: 1; }
+.band .bsign {
+  flex: none; display: grid; place-items: center;
+  width: 5.4cqw; height: 5.4cqw; border-radius: 50%;
+  font-size: 4.4cqw; font-weight: 800; line-height: 1; text-shadow: none;
+}
+.band .bsign.plus { background: var(--ink); color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.6); }
+.band .bsign.minus { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
+.band .who { display: flex; flex-direction: column; align-items: center; line-height: 1.08; }
+.band .who .cpt { font-size: 3.8cqw; white-space: nowrap; opacity: .92; }
+.appr-text { color: var(--dim); font-size: 13px; margin-left: 6px; white-space: nowrap;
+  font-family: "Segoe UI Emoji", "Segoe UI", sans-serif; }
+
+.back .center {
+  position: absolute;
+  inset: calc(var(--band) + 3cqw);
+  border: 1px dashed rgba(43,33,24,.3);
+  border-radius: 3cqw;
+  display: grid;
+  place-items: center;
+  font-size: 4cqw;
+  color: rgba(43,33,24,.55);
+  text-align: center;
+}
+.back .center .num { font-size: 9cqw; font-weight: 800; color: rgba(43,33,24,.35); display: block; }
+
+/* ---------- Situation side ---------- */
+
+.front { padding: 3.5cqw 5cqw 24cqw; display: flex; flex-direction: column; }
+.front .head { display: flex; justify-content: space-between; align-items: baseline; gap: 2cqw;
+  border-bottom: 1px solid rgba(43,33,24,.25); padding-bottom: 1.2cqw; margin-bottom: 2cqw; align-items: center; }
+.front h3 { margin: 0; font-size: 5.2cqw; font-family: Georgia, "Times New Roman", serif; }
+.front .no { font-size: 3.6cqw; color: rgba(43,33,24,.55); }
+.front .body { font-size: 5.2cqw; line-height: 1.3; }
+.front .foot { margin-top: auto; display: flex; gap: 2cqw; justify-content: center; opacity: .55; }
+.front .foot .chip { padding: 0.4cqw; }
+
+/* ---------- Role chips (printed on the card, and in the panel) ---------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28em;
+  background: var(--c);
+  color: #fff;
+  border-radius: 0.3em;
+  padding: 0 0.35em 0 0.25em;
+  line-height: 1.35;
+  font-weight: 700;
+  white-space: nowrap;
+  vertical-align: baseline;
+  text-shadow: 0 1px 1px rgba(0,0,0,.3);
+}
+.chip .ico { width: 0.95em; height: 0.95em; display: inline-block; }
+.chip .ico svg { width: 100%; height: 100%; display: block; }
+.chip .concept { font-weight: 400; opacity: .85; font-size: .85em; }
+#cast li .concept { color: var(--dim); font-size: 13px; }
+.chip.missing { background: transparent; color: var(--c); box-shadow: 0 0 0 1.5px var(--c) inset; text-shadow: none; }
+.chip.clash { background: transparent; color: var(--bad); box-shadow: 0 0 0 1.5px var(--bad) inset; text-shadow: none; }
+
+/* ---------- Turning: the two corners showing on each fanned card ---------- */
+
+/* Clear hot spots over the top-left and top-right corner squares of each fanned card:
+   the left one turns the card back (↺), the right one turns it clockwise (↻). */
+.turns {
+  position: absolute;
+  left: 0; width: var(--card);
+  top: calc(var(--off) * (4 - var(--n)));
+  height: var(--band);
+  z-index: 1000;
+  pointer-events: none;
+}
+.turns button {
+  position: absolute; top: 0;
+  width: var(--band); height: var(--band);
+  padding: 0; border: 0; border-radius: 0;
+  background: transparent; color: transparent;
+  font-size: calc(var(--band) * 0.55); font-weight: 700;
+  pointer-events: auto; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.turns button[data-dir="-1"] { left: 0; border-top-left-radius: calc(var(--card) * 0.045); }
+.turns button[data-dir="1"] { right: 0; border-top-right-radius: calc(var(--card) * 0.045); }
+.turns button:hover { background: rgba(28,24,20,.62); color: #fff; }
+
+/* ---------- Panel ---------- */
+
+/* Under the hands: the situation on the left, resolving it on the right. */
+#panel {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 48px;
+  align-items: start;
+}
+#panel #resolve { border-top: 0; padding-top: 0; }
+@media (max-width: 760px) {
+  #panel { grid-template-columns: minmax(0, 1fr); }
+  #panel #resolve { border-top: 1px solid var(--line); padding-top: 12px; }
+}
+#status { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+#status.done { color: var(--good); }
+#sit-title { margin: 6px 0 8px; font-family: Georgia, "Times New Roman", serif; font-size: 26px; }
+#readout { font-size: 18px; line-height: 1.7; margin: 0 0 16px; }
+
+#cast { list-style: none; margin: 0 0 18px; padding: 0; border-top: 1px solid var(--line); }
+#cast li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+#cast li .chip { min-width: 84px; }
+#cast li .who { flex: 1; }
+#cast li .src { color: var(--dim); font-size: 13px; }
+#cast li.clash .src { color: var(--bad); }
+#cast li.missing .who { color: var(--dim); font-style: italic; }
+
+#actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+button {
+  background: var(--panel);
+  color: var(--sand);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--dim); }
+#btn-next { background: #4a3a28; border-color: #7a6243; }
+
+#help { margin-top: 18px; color: var(--dim); font-size: 14px; }
+#help summary { cursor: pointer; color: var(--sand); }
+#help li { margin: 4px 0; }
+kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12px; }
+
+/* Ally and Enemy bands: concept (may wrap to two lines) over name, no type label. */
+.band { gap: 1.2cqw; padding: 0 1.4cqw; }
+.band .cpt { font-size: 4.1cqw; line-height: 1.05; }
+
+/* ---------- Escalations ---------- */
+
+.front .esc {
+  list-style: none;
+  margin: auto 0 0;
+  padding: 2.5cqw 0 0;
+  border-top: 1px solid rgba(43,33,24,.25);
+  font-size: 4.2cqw;
+  line-height: 1.45;
+}
+.front .esc li { display: flex; align-items: flex-start; gap: 2cqw; padding: 0.8cqw 0; }
+.front .esc li > span:first-child { flex: 1; }
+.front .esc { counter-reset: esc; }
+.front .esc li::before { counter-increment: esc; content: counter(esc); font-size: 0.8em; font-weight: 800; color: #fff;
+  background: #8a2f22; border-radius: 50%; width: 1.3em; height: 1.3em; display: grid; place-items: center; flex: none; margin-top: 0.1em; }
+
+.cost {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1em;
+  font-weight: 800;
+  white-space: nowrap;
+  border-radius: 1em;
+  padding: 0 0.45em;
+  background: rgba(43,33,24,.1);
+}
+.cost .emo { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-weight: 400; }
+
+#panel .sub { margin: 0 0 4px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+#escalations { list-style: none; margin: 0 0 18px; padding: 0; font-size: 16px; line-height: 1.7; }
+#escalations li { display: flex; align-items: flex-start; gap: 10px; }
+#escalations li > span:first-child { flex: 1; }
+#escalations { counter-reset: esc; }
+#escalations li::before { counter-increment: esc; content: counter(esc); font-size: 11px; font-weight: 800; color: #fff;
+  background: #8a2f22; border-radius: 50%; width: 18px; height: 18px; display: grid; place-items: center; flex: none; margin-top: 5px; }
+#escalations li.fired { color: #e98a7c; }
+#escalations li.fired::before { background: var(--bad); box-shadow: 0 0 0 2px #e98a7c; }
+#escalations .cost { background: rgba(255,255,255,.08); color: var(--sand); }
+
+/* ---------- Situation difficulty ---------- */
+
+.front .head .diff {
+  flex: none;
+  width: 7cqw; height: 7cqw;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--ink); color: var(--paper);
+  font-weight: 800; font-size: 4.2cqw;
+}
+
+/* ---------- Equipment ---------- */
+
+.gear-face {
+  padding: 0;
+  background: linear-gradient(160deg, #46515a, #2c3339);
+  color: #eef1f2;
+}
+
+/* Each side is two halves; the bottom one is printed upside down. */
+.ghalf {
+  position: absolute;
+  top: 0; bottom: 0;
+  left: 0; width: 50%;
+  padding: 5cqw 3.5cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2.6cqw;
+}
+.ghalf.upside { left: auto; right: 0; transform: rotate(180deg); border-right: 1px dashed rgba(255,255,255,.25); }
+.ghalf .emo { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+/* The item's icon sits on the centre line, once per half: the upright half's above the middle,
+   the upside-down half's below it. */
+.gico {
+  position: absolute; right: 0; top: 25%; translate: 50% -50%;
+  font-size: 21cqw; line-height: 1; z-index: 1;
+}
+.gname { font-size: 5.2cqw; line-height: 1.1; padding-right: 11cqw; }  /* clear of the icon on the centre line */
+.pips { display: flex; gap: 1.2cqw; }
+.pips i { width: 3cqw; height: 3cqw; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.6) inset; }
+.pips i.on { background: #f2c14e; box-shadow: none; }
+.gvals { display: flex; align-items: center; gap: 1.2cqw; }
+.gv { display: inline-flex; align-items: center; gap: 1.2cqw; font-size: 7cqw;
+  background: rgba(255,255,255,.1); border-radius: 2cqw; padding: 0.6cqw 1.8cqw; }
+.gnone { font-size: 4cqw; opacity: .6; font-style: italic; }
+.gguard { font-size: 4.2cqw; color: #b9d3e6; }
+.gguard b { font-size: 5cqw; }
+.gear-face.side-b { background: linear-gradient(160deg, #4d4a63, #2e2c3d); }
+
+#gear-area { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; --glabel: 30px; }
+#gear-hand {
+  position: relative;
+  margin-top: 30px;                   /* room for the role names above the cards */
+  width: calc(var(--card) * 2.5 + 20px);
+  height: calc(var(--card) + 16px);
+}
+
+.card.gear { pointer-events: auto; }
+.card.gear.can-guard, .card.gear.can-upgrade { cursor: pointer; }
+.card.gear.can-guard .face { box-shadow: 0 0 0 3px #e3a43b, 0 6px 18px rgba(0,0,0,.45); }
+.card.gear.can-upgrade .face { box-shadow: 0 0 0 3px var(--good), 0 6px 18px rgba(0,0,0,.45); }
+/* Every equipment card hops up a little under the pointer. */
+.card.gear:hover { translate: 0 calc(var(--card) * -0.06); }
+
+#hand.locked .turns button { pointer-events: none; }
+
+/* ---------- Resolve ---------- */
+
+#resolve { border-top: 1px solid var(--line); padding-top: 12px; margin-bottom: 18px; }
+.resolve-head { display: flex; justify-content: space-between; align-items: baseline; }
+.resolve-head .sub span { color: var(--sand); font-size: 16px; }
+#approaches { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 6px 0 10px; }
+.ap.attempt { padding: 10px 14px; font-size: 15px; justify-content: space-between; }
+.ap { display: flex; align-items: center; gap: 6px; padding: 7px 10px; }
+.ap .emo { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.ap span:not(.emo) { flex: 1; text-align: left; }
+.ap b { font-size: 17px; }
+.ap.good { border-color: var(--good); }
+.ap.good b { color: var(--good); }
+.ap:disabled { opacity: .45; cursor: default; }
+.ap.good:disabled { opacity: .6; }
+#prompt { margin: 0 0 8px; font-size: 15px; line-height: 1.5; }
+#prompt-buttons { display: flex; gap: 8px; margin-bottom: 8px; }
+#prompt-buttons:empty { display: none; }
+#log { margin: 0; padding-left: 20px; color: var(--dim); font-size: 13px; line-height: 1.5; }
+#log .emo { font-family: "Segoe UI Emoji", sans-serif; }
+
+/* ---------- Equipment roles ---------- */
+
+.gappr { font-size: 6cqw; display: inline-flex; align-items: center; gap: 0.8cqw; }
+.gappr small { font-size: 3.8cqw; font-weight: 600; letter-spacing: .02em; }
+/* The boosted value, with the approach that boosts it to its right. */
+.gv.boosted { background: none; border: 1px dashed rgba(255,255,255,.4); }
+.gv.boosted .emo { font-size: 5.6cqw; }
+/* Initiative, boost and guard stack down the left side, at the foot of the half. */
+.gstats { display: flex; flex-direction: column; align-items: flex-start; gap: 1.6cqw; font-size: 5.6cqw; color: #cfd8de; margin-top: auto; }
+.gstats > span { display: inline-flex; align-items: center; gap: 1.4cqw; }
+.gstats b { font-size: 6cqw; color: #fff; }
+.gstats .emo { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+
+.roles {
+  position: absolute;
+  left: calc(var(--card) * 0.5 * var(--i) + 10px);
+  top: -26px;
+  font-size: 13px; font-weight: 700; color: var(--sand);
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.roles.drop { color: #8fc4e8; }
+.roles.unfilled { display: none; }
+/* The guard value in brackets is what it soaks in the Guard slot; it lights up while the Guard soaks. */
+.gdbl { font-size: 5.2cqw; color: #cfd8de; }
+.card.gear.soaks-bonus .ghalf .st-guard.used .gdbl { color: #f2c14e; font-weight: 800; }
+.card.gear { cursor: grab; touch-action: none; }
+#gear-hand.locked .card.gear { cursor: default; }
+.card.gear.dragging { cursor: grabbing; transition: transform 0.45s cubic-bezier(.3,.7,.3,1), filter 0.2s; }
+.card.gear.dragging .face { box-shadow: 0 0 0 3px #c9a46a, 0 14px 30px rgba(0,0,0,.6); }
+
+#roles { list-style: none; margin: 6px 0 8px; padding: 0; font-size: 14px; }
+#roles li { display: grid; grid-template-columns: 64px 1fr auto; gap: 8px; align-items: center; padding: 4px 0;
+  border-bottom: 1px solid rgba(74,61,48,.5); }
+#roles li b { color: var(--dim); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+#roles li small { color: var(--dim); font-size: 12.5px; white-space: nowrap; }
+#roles li.hit small { color: #8fc4e8; }
+#roles .emo, #init-line .emo { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.tog { padding: 1px 7px; font-size: 12px; border-radius: 10px; }
+.tog.on { background: #4a3a28; border-color: #c9a46a; color: #fff; }
+#init-line { margin: 0 0 6px; font-size: 14px; }
+#init-line .warn { color: #e9a15b; }
+.front .head .pace { flex: none; font-size: 4.4cqw; font-weight: 800; color: rgba(43,33,24,.75); margin-left: auto; }
+.front .head .pace .emo { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 5cqw; margin-right: 0.6cqw; vertical-align: -0.5cqw; }
+
+/* ---------- Equipment layout: one fanned row, Main to Guard left to right ---------- */
+
+/* Each card lies on the one to its left, which shows its upright left half. The row bows
+   gently, tilted outward at the ends, like a hand of cards. */
+.card.gear {
+  --c: calc(var(--i) - 1.5);
+  --dx: calc(var(--card) * 0.5 * var(--i) + 10px);
+  --dy: calc(var(--c) * var(--c) * 5px);
+  --tilt: calc(var(--c) * 3deg);
+}
+
+/* The numbers each equipment card's role uses, on its current level: the printing stays as
+   it is, with a bright ring drawn round it. */
+.ghalf .used {
+  outline: 0.7cqw solid #f2c14e;
+  outline-offset: 0.6cqw;
+  border-radius: 1.6cqw;
+}
+
+
+/* The + or − a situation prints on an element's block: that element's matching corner counts. */
+.chip .sgn {
+  display: inline-grid; place-items: center;
+  width: 1.05em; height: 1.05em; margin-left: 0.15em;
+  border-radius: 50%;
+  font-size: 0.85em; font-weight: 800; line-height: 1;
+  text-shadow: none;
+}
+.chip .sgn.plus { background: var(--ink); color: #fff; }
+.chip .sgn.minus { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
+.chip.missing .sgn.plus, .chip.clash .sgn.plus { background: var(--c); }
+
+/* ---------- The sum, under the right hand ---------- */
+
+#calc { width: calc(var(--card) * 2.5 + 20px); font-size: 14px; }
+#calc .hint { color: var(--dim); margin: 0; }
+#calc .emo { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+#calc table { width: 100%; border-collapse: collapse; }
+#calc td { padding: 3px 6px; border-bottom: 1px solid rgba(74,61,48,.5); vertical-align: middle; }
+#calc td.k { width: 76px; white-space: nowrap; color: var(--dim); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+#calc td.note { color: var(--dim); font-size: 12.5px; }
+#calc td.v { width: 40px; text-align: right; font-weight: 800; font-size: 15px; }
+#calc tr.zero td.v { color: #6b5d4c; font-weight: 600; }
+#calc tr.neg td.v { color: var(--bad); }
+#calc tr.total td { border-bottom: 0; border-top: 2px solid var(--line); font-size: 15px; }
+#calc tr.total td.v { font-size: 18px; }
+#calc .verdict { margin: 8px 0 0; font-weight: 700; }
+#calc .verdict.ok { color: var(--good); }
+#calc .verdict.short { color: #e9a15b; }
+#calc .init { margin: 4px 0 0; color: var(--dim); }
+#calc .init.warn { color: #e9a15b; }
+
+/* What success pays, printed above the escalations. */
+.front .win { margin-top: auto; font-size: 4.7cqw; font-weight: 700; color: #2f6b3f; }
+.front .win b { font-size: 4.6cqw; margin: 0 0.6cqw 0 0.4cqw; }
+.front .win .emo { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.front .win + .esc { margin-top: 1.5cqw; }
+
+/* Story text in a serif, on the cards and in the panel; the coloured element blocks stay sans. */
+.front .body, .front .esc, #readout, #escalations {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+}
+.front .body .chip, .front .esc .chip, #readout .chip, #escalations .chip {
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+/* The two escalations share the bottom edge of the situation side: the first on the left, the
+   second on the right. Each names one element with a −. */
+.front .escs { position: absolute; inset: 0; pointer-events: none; }
+.front .etext {
+  position: absolute; bottom: 0; height: 22cqw;
+  width: 50%;
+  display: flex; align-items: center;
+  padding: 0 2.4cqw 0 3.6cqw;
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  font-size: 4.9cqw; line-height: 1.16;
+  background: rgba(138,47,34,.07);
+  border-top: 1px solid rgba(43,33,24,.25);
+}
+.front .etext.left { left: 0; border-right: 1px dashed rgba(43,33,24,.3); }
+.front .etext.right { right: 0; padding: 0 3.6cqw 0 2.4cqw; }
+.front .etext .chip { font-family: "Segoe UI", system-ui, sans-serif; }
+.front .etext .n {
+  display: inline-grid; place-items: center;
+  width: 1.3em; height: 1.3em; margin-right: 0.35em; vertical-align: 0.05em;
+  border-radius: 50%; background: #8a2f22; color: #fff;
+  font: 800 0.8em "Segoe UI", system-ui, sans-serif;
+}
+
+/* ---------- Under the right hand: attempt, prompts ---------- */
+
+#panel { display: block; }
+#play { width: calc(var(--card) * 2.5 + 20px); display: grid; grid-template-columns: 1fr; gap: 6px 14px; align-items: center; }
+#play #approaches { margin: 0; }
+#play #prompt { grid-column: 1 / -1; margin: 0; font-size: 14.5px; line-height: 1.45; }
+#play #prompt-buttons { grid-column: 1 / -1; display: flex; gap: 8px; }
+#play #prompt-buttons:empty { display: none; }
+#calc .tog { margin-left: 3px; }
+
+/* Under the stack: the two buttons stacked, as wide as a card, filling down to the bottom of the
+   right hand's column. */
+#hand-area { align-self: stretch; }
+#hand-area #actions {
+  flex: 1;
+  width: var(--card);
+  min-height: 80px;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+#hand-area #actions button { flex: 1; font-size: 17px; font-weight: 700; letter-spacing: .02em; }
+
+#calc tr.wait td { opacity: .55; }
+
+
+/* Escalation tracker marks (rows of triangles) along the outer edges of the situation side (see TRACK_MARKS). */
+.front .track { position: absolute; inset: 0; transform: rotate(calc(var(--e) * 90deg)); pointer-events: none; z-index: 2; }
+.front .track .mk { position: absolute; top: 0; width: 50%; height: 2.4cqw;
+  /* A row of black triangles, base on the edge, pointing in towards the escalation. */
+  background: conic-gradient(from -45deg at 50% 100%, #1d1712 90deg, transparent 0) 0 0 / 4.8cqw 2.4cqw repeat-x; }
+.front .track .mk.left { left: 0; }
+.front .track .mk.right { right: 0; }
+
+/* The rest of the equipment deck, in the left hand behind the last element card. */
+
+/* The act, above the situation's title. */
+.front h3 .act { display: block; font-family: "Segoe UI", system-ui, sans-serif; font-size: 2.8cqw; font-weight: 800;
+  letter-spacing: .16em; text-transform: uppercase; color: #8a2f22; line-height: 1.1; }
+
+/* How many Act II situations the next run has. */
+#hand-area #actions .length { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 13px; color: var(--sand); }
+#hand-area #actions .length select { font: inherit; background: #2a231d; color: var(--sand); border: 1px solid #5b4c3c; border-radius: 6px; padding: 2px 6px; }
+#hand-area #actions button:disabled { opacity: .4; cursor: default; }
+
+/* Damage per hit, beside the pace. */
+.front .head .pace.dmg { margin-left: 1.6cqw; color: #8a2f22; }
