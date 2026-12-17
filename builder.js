@@ -828,5 +828,5 @@ init();
         setTimeout(poll, 800);
       })
       .catch(() => {});
-  if (location.protocol.startsWith("http")) poll();
+  if (["localhost", "127.0.0.1"].includes(location.hostname)) poll();   // only under tools/serve.py
 })();
