@@ -163,7 +163,7 @@ function gearHalf(def, level, flipped) {
       <div class="gstats">
         <span class="st-init" title="Initiative as Main">${emo("⏱️")} <b>${def.init[L]}</b></span>
         <span class="st-boost" title="As Boost">${emo("✨")} <b>+${def.boost[L]}</b></span>
-        <span class="st-guard" title="Soaks ${def.guard[L]} damage when turned down a level; ${def.guard[L] + GEAR_RULES.guardBonus} in the Guard slot">${emo("🛡")} <b>${def.guard[L]}</b> <span class="gdbl">(${def.guard[L] + GEAR_RULES.guardBonus})</span></span>
+        <span class="gguard" title="Soaks ${def.guard[L]} damage when turned down a level; ${def.guard[L] + GEAR_RULES.guardBonus} in the Guard slot"><span class="st-guard">${emo("🛡")} <b>${def.guard[L]}</b></span><span class="gdbl st-gdbl">(${def.guard[L] + GEAR_RULES.guardBonus})</span></span>
       </div>
     </div>`;
 }
@@ -766,7 +766,8 @@ function render() {
     // Light up the numbers this card's role uses, on the half that is its current level.
     // Guard only counts while you soak damage, and then on every card.
     const used = ([[isMatched() ? "st-bval" : "st-val", "st-init"], ["st-appr"], ["st-boost"], []][j] || []).slice();
-    if (P.phase === "guard") used.push("st-guard");
+    // While soaking, each card rings the guard value it would soak: the Guard its bracketed one.
+    if (P.phase === "guard") used.push(j === 3 ? "st-gdbl" : "st-guard");
     el.classList.toggle("soaks-bonus", P.phase === "guard" && j === 3);
     el.querySelectorAll(".ghalf").forEach((h) => {
       const cur = Number(h.dataset.level) === g.level;

@@ -457,8 +457,9 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-si
 .roles.drop { color: #8fc4e8; }
 .roles.unfilled { display: none; }
 /* The guard value in brackets is what it soaks in the Guard slot; it lights up while the Guard soaks. */
-.gdbl { font-size: 5.2cqw; color: #cfd8de; }
-.card.gear.soaks-bonus .ghalf .st-guard.used .gdbl { color: #f2c14e; font-weight: 800; }
+.gdbl { font-size: 5.2cqw; color: #cfd8de; margin-left: 2cqw; }
+.card.gear.soaks-bonus .ghalf .st-gdbl.used { color: #fff; font-weight: 800; }
+.gguard .st-guard { display: inline-flex; align-items: center; gap: 1.4cqw; }
 .card.gear { cursor: grab; touch-action: none; }
 #gear-hand.locked .card.gear { cursor: default; }
 .card.gear.dragging { cursor: grabbing; transition: transform 0.45s cubic-bezier(.3,.7,.3,1), filter 0.2s; }
