@@ -109,7 +109,7 @@ function buildCard(c) {
       <div class="center"><div><span class="num">${c.number}</span>${esc(c.title)}</div></div>
     </div>`;
 
-  el.addEventListener("click", () => onCardClick(c.id));
+  el.addEventListener("click", (ev) => onCardClick(c.id, ev));
   return el;
 }
 
@@ -259,12 +259,25 @@ function stepGear(g, dir) {
 
 // ---------- Actions: the fan ----------
 
-// Clicking the situation flips it over. Fanned cards turn from their corners (buildTurnButtons).
-function onCardClick(id) {
-  if (state.stack.indexOf(id) === 0) {
-    state.sitFlipped = !state.sitFlipped;
-    render();
+// Clicking the situation flips it over, but only while you are still setting up: once an
+// attempt is under way it stays put. When you must choose an escalation, clicking one of the
+// card's two escalations chooses it. Fanned cards turn from their corners (buildTurnButtons).
+function onCardClick(id, ev) {
+  if (state.stack.indexOf(id) !== 0) return;
+  const P = state.play;
+  if (P.phase === "pick") {
+    // The escalation boxes don't take the pointer themselves, so go by where the click lands.
+    if (!ev || state.sitFlipped) return;
+    [...els.cards[id].querySelectorAll(".face.front .etext")].forEach((box) => {
+      const r = box.getBoundingClientRect();
+      if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom)
+        pickEscalation(box.classList.contains("right") ? 1 : 0);
+    });
+    return;
   }
+  if (P.locked) return;
+  state.sitFlipped = !state.sitFlipped;
+  render();
 }
 
 function turn(id, dir) {
@@ -285,11 +298,9 @@ function newRun() {
   for (const id of s) state.rot[id] = (state.rot[id] || 0) + 90 * Math.floor(rng() * 4);
   dealCast();
 
-  const pool = GEAR.slice();
   const L = GEAR_RULES.startLevel;
   state.gear = [];
-  while (state.gear.length < GEAR_RULES.hand) {
-    const def = pool.splice(Math.floor(rng() * pool.length), 1)[0];
+  for (const def of dealGear(GEAR, GEAR_RULES.hand, rng)) {
     const [flip, rot] = GEAR_POSE[L];
     const g = { def, level: L, flip, rot };
     g.el = buildGear(g);
@@ -761,6 +772,7 @@ function render() {
     el.style.zIndex = z;
   });
   els.hand.classList.toggle("locked", P.locked);
+  els.hand.classList.toggle("picking", P.phase === "pick");
   els.gearHand.classList.toggle("locked", !canChange());
 
   // Equipment, in the right hand: one fanned row in role order, Main to Guard, left to
@@ -817,7 +829,7 @@ function renderPlay(byType, solved, sit) {
   else if (P.phase === "build") prompt = "Drag a card into Main: its approach is the one you use.";
   else if (P.phase === "choose") prompt = `Reorder if you like, and try again. ${activeCount() < 2 ? "Fail again and the other escalation goes on too." : "<b>Both escalations are active: fail again and the game is lost.</b>"}`;
   else if (P.phase === "pick") {
-    prompt = "<b>Not enough.</b> Choose an escalation: it counts against you from now on, and deals its damage.";
+    prompt = "<b>Not enough.</b> Choose an escalation, here or on the situation card: it counts against you from now on, and deals its damage. The card under the situation turns to show it.";
     buttons = sit.escalations.map((x, k) => `<button type="button" class="pick" data-k="${k}">${k ? "Right" : "Left"}: ${fillText(x.text, byType)}</button>`).join("");
   }
   else if (P.phase === "guard") {
@@ -847,10 +859,6 @@ function init() {
     els[id] = $(id);
   els.promptButtons = $("prompt-buttons");
   els.cards = {};
-  for (const c of CARDS) {
-    els.cards[c.id] = buildCard(c);
-    els.hand.appendChild(els.cards[c.id]);
-  }
   buildTurnButtons();
   buildRoleRows();
 
@@ -867,9 +875,53 @@ function init() {
     else if (ev.key === "n") nextSituation();
   });
 
-  newRun();
+  buildSetPicker();
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(SETS_KEY)); } catch { /* storage unavailable */ }
+  setSets(Array.isArray(saved) ? saved : DEFAULT_SETS);
   fitTable();
   addEventListener("resize", fitTable);
+}
+
+// ---------- Card sets ----------
+
+// Tick one or more sets; changing them starts a new run with their cards mixed together:
+// situations, names and equipment all come from the sets in play.
+const DEFAULT_SETS = ["original"];
+const SETS_KEY = "hand-rpg-sets";
+
+function setSets(keys) {
+  keys = Object.keys(CARD_SETS).filter((k) => keys.includes(k));
+  if (!keys.length) keys = DEFAULT_SETS;
+  state.sets = keys;
+  CARDS = buildCards(keys);
+  GEAR = gearFor(keys);
+  // The left hand's cards are printed afresh for the sets in play.
+  Object.values(els.cards).forEach((el) => el.remove());
+  els.cards = {};
+  state.rot = {};
+  for (const c of CARDS) {
+    els.cards[c.id] = buildCard(c);
+    els.hand.insertBefore(els.cards[c.id], els.hand.querySelector(".turns"));
+  }
+  const menu = $("set-menu");
+  menu.querySelectorAll("input").forEach((box) => {
+    box.checked = keys.includes(box.value);
+    box.disabled = box.checked && keys.length === 1;   // keep at least one
+  });
+  $("set-btn").textContent = keys.map((k) => CARD_SETS[k].label).join(" + ");
+  try { localStorage.setItem(SETS_KEY, JSON.stringify(keys)); } catch { /* storage unavailable */ }
+  state.gear.forEach((g) => g.el.remove());
+  newRun();
+}
+
+function buildSetPicker() {
+  const menu = $("set-menu"), button = $("set-btn"), picker = $("set-picker");
+  menu.innerHTML = Object.entries(CARD_SETS)
+    .map(([key, s]) => `<label class="set-option"><input type="checkbox" value="${key}"><span>${esc(s.label)}</span></label>`).join("");
+  button.addEventListener("click", () => { menu.hidden = !menu.hidden; });
+  document.addEventListener("pointerdown", (ev) => { if (!picker.contains(ev.target)) menu.hidden = true; });
+  menu.addEventListener("change", () => setSets([...menu.querySelectorAll("input:checked")].map((b) => b.value)));
 }
 
 // Zoom the whole table to the window: as large as fits both ways on a big screen; on a short

@@ -3,6 +3,7 @@
 // Overrides (all optional), e.g. '{"diff":[0,0,1],"dmg":[0,0,0],"reward":[0,0,0]}':
 //   diff, dmg, reward, pace  per-act offsets added to every situation of that act
 //   startLevel, guardBonus, plusBonus, minusPenalty, upgradeCost
+//   sets  the card sets to play, e.g. ["lotr"] or ["original","marvel"] (default ["original"])
 // Prints the share of games that get through Act I, Act II and Act III (a win).
 
 const fs = require("fs");
@@ -12,9 +13,12 @@ const vm = require("vm");
 const root = path.join(__dirname, "..");
 const ctx = {};
 vm.createContext(ctx);
-const src = ["cards.js", "equipment.js"].map((f) => fs.readFileSync(path.join(root, f), "utf8")).join("\n");
-vm.runInContext(src + "\nthis.CARDS=CARDS;this.GEAR=GEAR;this.GEAR_RULES=GEAR_RULES;", ctx);
-const { CARDS, GEAR, GEAR_RULES } = ctx;
+const files = ["cards.js", "equipment.js", ...fs.readdirSync(path.join(root, "sets")).map((f) => "sets/" + f)];
+const src = files.map((f) => fs.readFileSync(path.join(root, f), "utf8")).join("\n");
+vm.runInContext(src + "\nthis.buildCards=buildCards;this.gearFor=gearFor;this.dealGear=dealGear;this.GEAR_RULES=GEAR_RULES;", ctx);
+const O0 = JSON.parse(process.argv[3] || "{}");
+const SETS = O0.sets || ["original"];
+const CARDS = ctx.buildCards(SETS), GEAR = ctx.gearFor(SETS), { GEAR_RULES } = ctx;
 
 const N = Number(process.argv[2]) || 20000;
 const O = JSON.parse(process.argv[3] || "{}");
@@ -119,7 +123,7 @@ function play() {
   const types = shuffle(["ally", "enemy", "object"]);
   const cast = {};
   types.forEach((t, i) => (cast[t] = corners(castCards[i], t)));
-  const gear = shuffle(GEAR.slice()).slice(0, GEAR_RULES.hand).map((def) => ({ def, level: startLevel }));
+  const gear = ctx.dealGear(GEAR, GEAR_RULES.hand, rnd).map((def) => ({ def, level: startLevel }));
 
   for (let a = 0; a < 3; a++) {
     cast.place = corners(pool.shift(), "place");
@@ -160,7 +164,7 @@ const reached = [0, 0, 0, 0];
 for (let i = 0; i < N; i++) reached[play()]++;
 const through = (n) => reached.slice(n).reduce((s, x) => s + x, 0) / N;
 const pct = (x) => (100 * x).toFixed(1) + "%";
-console.log(`Act I ${pct(through(1))}  Act II ${pct(through(2))}  Act III (win) ${pct(through(3))}   (${N} games)`);
+console.log(`${SETS.join(" + ")}: Act I ${pct(through(1))}  Act II ${pct(through(2))}  Act III (win) ${pct(through(3))}   (${N} games)`);
 if (scores.length) {
   const sorted = scores.slice().sort((x, y) => x - y), q = (f) => sorted[Math.floor(f * (sorted.length - 1))];
   const avg = scores.reduce((t, x) => t + x, 0) / scores.length;

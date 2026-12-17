@@ -120,9 +120,17 @@ const SITUATIONS = [
     escalations: ["{enemy-} poisons the wine", "{ally-} makes a scene"] },
 ];
 
-// Build the printed cards. Each card's back gets one name of each type; the order of the
-// four edges (top, right, bottom, left) differs from card to card.
-const CARDS = (() => {
+// Card sets. Each set brings its own names, 20 situations (5 Act I, 10 Act II, 5 Act III) and
+// equipment (equipment.js). Sets in sets/ add themselves here; pick one or more to play, and
+// their cards are mixed together (buildCards).
+const CARD_SETS = {
+  original: { label: "Original", names: NAMES, situations: SITUATIONS },
+};
+
+// Build the printed cards of the chosen sets. Each card's back gets one name of each type from
+// its own set; the order of the four edges (top, right, bottom, left) differs from card to card.
+// Ids run on across the sets.
+function buildCards(keys) {
   const perms = [];
   const permute = (rest, acc) => {
     if (!rest.length) return perms.push(acc);
@@ -130,44 +138,51 @@ const CARDS = (() => {
   };
   permute(TYPES, []);
 
-  // Printed cards stay the same between visits, so approaches come from a fixed seed.
-  let s = 20261215;
-  const rand = (k) => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * k);
-  };
-  // Four different approaches for the corners, in order top-left, top-right, bottom-right,
-  // bottom-left. Read with an edge on top, its left corner is its + and its right corner its −.
-  const corners = () => {
-    const pool = APPROACHES.slice();
-    return [0, 1, 2, 3].map(() => ({ ...pool.splice(rand(pool.length), 1)[0] }));
-  };
+  const cards = [];
+  for (const key of keys) {
+    const set = CARD_SETS[key];
+    // Printed cards stay the same between visits, so approaches come from a fixed seed per set.
+    let s = 20261215 + [...key].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 0) * (key === "original" ? 0 : 1);
+    const rand = (k) => {
+      s = (s + 0x6d2b79f5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * k);
+    };
+    // Four different approaches for the corners, in order top-left, top-right, bottom-right,
+    // bottom-left. Read with an edge on top, its left corner is its + and its right corner its −.
+    const corners = () => {
+      const pool = APPROACHES.slice();
+      return [0, 1, 2, 3].map(() => ({ ...pool.splice(rand(pool.length), 1)[0] }));
+    };
 
-  const n = SITUATIONS.length;
-  const pick = { ally: (i) => i, enemy: (i) => (i * 3 + 1) % n, object: (i) => (i * 7 + 2) % n, place: (i) => (i * 9 + 4) % n };
-  return SITUATIONS.map((s, i) => ({
-    id: i,
-    number: i + 1,
-    title: s.title,
-    // Act I opens a story, Act II (one or more) complicates it, Act III ends it.
-    act: s.act,
-    difficulty: s.difficulty,
-    pace: s.pace,
-    // What each hit deals: losing the initiative takes one before the result, a failure one more.
-    damage: s.damage,
-    // Upgrade points paid by every attempt. With upgrades costing the level you are at, 2 is
-    // enough to raise a level-2 card; tools/sim.js tunes the difficulties around it.
-    reward: s.reward ?? 2,
-    text: s.text,
-    question: s.question,
-    plus: [...s.text.matchAll(/\{(\w+)\+\}/g)].map((m) => m[1]),
-    escalations: s.escalations.map((text) => ({ text, minus: text.match(/\{(\w+)-\}/)[1] })),
-    edges: perms[(i * 11 + 5) % 24].map((type) => {
-      const v = NAMES[type][pick[type](i)];
-      return Array.isArray(v) ? { type, concept: v[0], name: v[1] } : { type, name: v };
-    }),
-    corners: corners(),
-  }));
-})();
+    const n = set.situations.length;
+    const pick = { ally: (i) => i, enemy: (i) => (i * 3 + 1) % n, object: (i) => (i * 7 + 2) % n, place: (i) => (i * 9 + 4) % n };
+    set.situations.forEach((s, i) => cards.push({
+      id: cards.length,
+      set: key,
+      number: i + 1,
+      title: s.title,
+      // Act I opens a story, Act II (one or more) complicates it, Act III ends it.
+      act: s.act,
+      difficulty: s.difficulty,
+      pace: s.pace,
+      // What each hit deals: losing the initiative takes one before the result, a failure one more.
+      damage: s.damage,
+      // Upgrade points paid by every attempt. With upgrades costing the level you are at, 2 is
+      // enough to raise a level-2 card; tools/sim.js tunes the difficulties around it.
+      reward: s.reward ?? 2,
+      text: s.text,
+      question: s.question,
+      plus: [...s.text.matchAll(/\{(\w+)\+\}/g)].map((m) => m[1]),
+      escalations: s.escalations.map((text) => ({ text, minus: text.match(/\{(\w+)-\}/)[1] })),
+      edges: perms[(i * 11 + 5) % 24].map((type) => {
+        const v = set.names[type][pick[type](i)];
+        return Array.isArray(v) ? { type, concept: v[0], name: v[1] } : { type, name: v };
+      }),
+      corners: corners(),
+    }));
+  }
+  return cards;
+}
+let CARDS = buildCards(["original"]);

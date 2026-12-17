@@ -76,12 +76,24 @@ and 1 score 2 × (3 + 3 + 2 + 1) = 18. In the simulator a winning score is usual
 6. Your equipment carries over from situation to situation as it is, upgraded or worn: the
    four cards you are dealt at the start are the ones you have all game.
 
+## Card sets
+
+Under the buttons, **Card sets** picks which sets to play: Original, Lord of the Rings, Marvel,
+or any mix. Each set has its own 20 situations (5 Act I, 10 Act II, 5 Act III), names and 10
+equipment cards. In the themed sets equipment is anything you can bring to bear: gear, spells
+or superpowers (a Woodland Bow, Wizard's Fire, Spider-Sense). In a mix the cards are shuffled
+together, so Gandalf may face Doctor Doom at Hell's Kitchen. Your choice is remembered.
+
+The themed sets copy the Original set's numbers act for act, and each themed equipment card
+shares the numbers of one Original item, so every set and every mix plays at the same balance.
+A hand never holds two versions of the same item (say Longsword and Elven Blade).
+
 ## Balance
 
 `node tools/sim.js [games]` plays thousands of three-act games with a player who picks the best
 order each attempt, and prints how many get through each act. The difficulties are tuned so about
 90% get through Act I, 70% through Act II and 50% win. Most situations are difficulty 5 in Act I,
-6 in Act II and 6–7 in Act III; a few in each act are one harder. Pass a JSON string as the second
+6 in Act II and 6–7 in Act III; a few in each act are one harder. For a set or a mix, add `'{"sets":["lotr","marvel"]}'`. Pass a JSON string as the second
 argument to try other numbers, e.g. `node tools/sim.js 20000 '{"diff":[0,1,0]}'` (see the top
 of the file).
 
@@ -99,8 +111,10 @@ both hands up and pick up later:
 
 ## What's where
 
-- `cards.js`: the card set (types, colours, icons, names, situations, difficulties,
-  escalations, corner approaches). Swap it for another theme.
-- `equipment.js`: the equipment deck and its rule values (start level, hand size).
+- `cards.js`: types, colours, icons and approaches, the Original card set (names, situations,
+  difficulties, escalations), and `buildCards`, which prints the cards of the sets in play.
+- `sets/`: the other card sets, Lord of the Rings and Marvel, each with its own equipment.
+- `equipment.js`: the Original equipment, its rule values (start level, hand size, Guard bonus,
+  upgrade costs), and `gearFor` / `dealGear` for the sets in play.
 - `builder.js`: the stack, the fan, the equipment, scoring approaches, guarding and upgrading.
 - `style.css`, `index.html`: the page.

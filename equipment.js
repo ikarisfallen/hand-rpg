@@ -32,7 +32,7 @@ const ROLES = ["Main", "Match", "Boost", "Guard"];
 //   boost  what it adds as the Boost
 //   init   initiative as the Main
 //   guard  damage it soaks when it guards, turning down a level
-const GEAR = [
+const GEAR_BASE = [
   { name: "Longsword", names: ["Notched Sword", "Longsword", "Tempered Blade", "Runed Greatsword"], icon: "🗡️", with: "Careful",
     appr: "Forceful", value: [1, 2, 3, 4], match: [1, 1, 2, 2], boost: [1, 1, 2, 2], init: [1, 1, 2, 2], guard: [1, 2, 2, 3] },
   { name: "Shortbow", names: ["Warped Bow", "Shortbow", "Yew Recurve", "Whisperwind Bow"], icon: "🏹", with: "Sneaky",
@@ -54,3 +54,25 @@ const GEAR = [
   { name: "Lockpicks", names: ["Bent Picks", "Lockpicks", "Master's Picks", "Ghost Key"], icon: "🔑", with: "Clever",
     appr: "Sneaky", value: [1, 1, 2, 3], match: [1, 1, 2, 2], boost: [1, 1, 1, 2], init: [1, 2, 2, 2], guard: [1, 1, 1, 1] },
 ];
+
+// Each card set prints its own equipment (gear, spells, powers: anything you can bring to bear):
+// { like, name, names, icon }, where like names the GEAR_BASE item whose numbers it shares, so
+// every set plays with the same balance.
+const GEAR_SETS = { original: GEAR_BASE };
+function gearFor(keys) {
+  return keys.flatMap((k) => (GEAR_SETS[k] || []).map((g) =>
+    g.like ? { ...GEAR_BASE.find((b) => b.name === g.like), name: g.name, names: g.names, icon: g.icon, base: g.like, set: k }
+      : { ...g, base: g.name, set: k }));
+}
+
+// Deal a hand: different base items only, so a mix of sets plays like one set; each comes from
+// whichever of the sets in play happens to be drawn. rand() returns [0, 1).
+function dealGear(gear, n, rand) {
+  const pool = gear.slice(), hand = [];
+  while (hand.length < n && pool.length) {
+    const def = pool.splice(Math.floor(rand() * pool.length), 1)[0];
+    if (!hand.some((h) => h.base === def.base)) hand.push(def);
+  }
+  return hand;
+}
+let GEAR = gearFor(["original"]);

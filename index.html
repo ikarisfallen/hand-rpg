@@ -13,6 +13,11 @@
       <div id="actions">
         <button id="btn-next" type="button">Next situation</button>
         <button id="btn-shuffle" type="button">New run</button>
+        <div id="set-picker">
+          <span class="set-label">Card sets</span>
+          <button id="set-btn" type="button" aria-haspopup="true">Original</button>
+          <div id="set-menu" role="group" aria-label="Card sets" hidden></div>
+        </div>
         <label class="length">Act II situations
           <select id="acts"><option value="1" selected>1 (typical)</option><option value="2">2</option><option value="3">3</option></select>
         </label>
@@ -33,6 +38,8 @@
 
   <script src="cards.js"></script>
   <script src="equipment.js"></script>
+  <script src="sets/lotr.js"></script>
+  <script src="sets/marvel.js"></script>
   <script src="builder.js"></script>
 </body>
 </html>
