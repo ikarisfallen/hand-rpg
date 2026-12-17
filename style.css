@@ -10,7 +10,7 @@
   --good: #6fb07c;
   --bad: #d0594a;
 
-  --card: min(255px, 54vw);          /* both hands use the same size */
+  --card: 255px;                      /* both hands use the same size; the table is zoomed to fit */
   --off: calc(var(--card) * 0.215);   /* how far each fanned card sticks up */
   --band: calc(var(--card) * 0.19);   /* depth of one edge band, and the corner squares */
 }
@@ -26,12 +26,13 @@ html, body {
 }
 
 
+/* The table is laid out at one design size and zoomed to fill the window (fitTable in builder.js). */
 #table {
-  max-width: 1640px;
+  width: max-content;
   margin: 0 auto;
   padding: 12px 24px 24px;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 32px 48px;
   align-items: flex-start;
 }

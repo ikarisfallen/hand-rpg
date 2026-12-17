@@ -193,7 +193,8 @@ function dragGear(el, g) {
   });
   el.addEventListener("pointermove", (ev) => {
     if (!drag) return;
-    const mx = ev.clientX - drag.x, my = ev.clientY - drag.y;
+    const z = state.zoom || 1;   // the pointer moves in screen pixels; the table is zoomed
+    const mx = (ev.clientX - drag.x) / z, my = (ev.clientY - drag.y) / z;
     if (!drag.moved && Math.hypot(mx, my) < 6) return;
     if (!drag.moved) {
       if (!canChange()) { drag = null; return; }
@@ -794,6 +795,23 @@ function init() {
   });
 
   newRun();
+  fitTable();
+  addEventListener("resize", fitTable);
+}
+
+// Zoom the whole table to the window: as large as fits both ways on a big screen; on a short
+// one (a phone held sideways) it fills the width and scrolls down.
+let tableSize = null;
+function fitTable() {
+  const t = $("table");
+  if (!tableSize) {
+    t.style.zoom = 1;
+    tableSize = { w: t.offsetWidth, h: t.offsetHeight };
+  }
+  const vw = document.documentElement.clientWidth, vh = innerHeight;   // width without a scrollbar
+  const sw = vw / tableSize.w, sh = vh / tableSize.h;
+  state.zoom = 0.99 * (vh < 560 ? sw : Math.min(sw, sh));
+  t.style.zoom = state.zoom;
 }
 
 init();
