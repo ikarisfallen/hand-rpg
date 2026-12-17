@@ -98,7 +98,7 @@ function buildCard(c) {
     <div class="face front">
       <div class="head"><h3><small class="act">Act ${["I", "II", "III"][c.act - 1]}</small>${esc(c.title)}</h3><span class="pace" title="Pace">${emo("⏱️")}${c.pace}</span><span class="pace dmg" title="Damage per hit">${emo("💥")}${c.damage}</span><span class="diff" title="Difficulty">${c.difficulty}</span></div>
       <div class="body">${body} ${esc(c.question).replace(MARK, (_, t) => chip(t, TYPE_INFO[t].label))}</div>
-      <div class="win" title="Upgrade points on success">Success: ${emo("⬆️")}<b>${c.reward}</b> upgrade${c.reward > 1 ? "s" : ""}</div>
+      <div class="win" title="Upgrade points paid by every attempt, win or lose">Each attempt: ${emo("⬆️")}<b>${c.reward}</b> upgrade point${c.reward > 1 ? "s" : ""}</div>
       ${TRACK_MARKS}
       <div class="escs">${c.escalations.map((x, k) => `
         <div class="etext ${k ? "right" : "left"}" title="Escalation ${k + 1}"><span>${esc(x.text).replace(MARK, (_, t, sg) => chip(t, TYPE_INFO[t].label, "", sg))}</span></div>`).join("")}
@@ -151,11 +151,10 @@ const trackTurn = ([l, r]) => (l && r ? 180 : l ? 90 : r ? 270 : 0);
 function gearHalf(def, level, flipped) {
   const L = level - 1;
   const ap = approach(def.appr), w = approach(def.with);
-  const pips = [1, 2, 3, 4].map((n) => `<i class="${n <= level ? "on" : ""}"></i>`).join("");
   return `<div class="ghalf ${flipped ? "upside" : ""}" data-level="${level}">
       <span class="gico" title="${esc(def.name)}">${emo(def.icon)}</span>
       <b class="gname">${esc(def.names[L])}</b>
-      <span class="pips" title="Level ${level}">${pips}</span>
+      <span class="glevel">Level ${level}</span>
       <span class="gappr st-appr" title="Approach: ${ap.label}">${emo(ap.icon)}<small>${ap.label}</small></span>
       <div class="gvals">
         <span class="gv st-val" title="As Main: ${def.value[L]}"><b>${def.value[L]}</b></span>
@@ -563,9 +562,9 @@ function attempt(label) {
 function startReward() {
   const P = state.play;
   P.points = card(state.stack[0]).reward;
-  P.log.push(`${P.result === "won" ? "Success" : "Even so, it"} pays ${P.points} upgrade${P.points > 1 ? "s" : ""}.`);
+  P.log.push(`${P.result === "won" ? "Success" : "Even so, it"} pays ${P.points} upgrade point${P.points > 1 ? "s" : ""}.`);
   if (rewardTargets().length) P.phase = "reward";
-  else { P.log.push("Nothing left to upgrade."); afterReward(); }
+  else { P.log.push("Not enough to upgrade anything."); afterReward(); }
 }
 
 // After upgrading: a success is done. A failure escalates: choose one the first time; the
@@ -592,9 +591,10 @@ function afterGuard() {
   P.phase = "choose";
 }
 
-// Each point turns one item up a level.
+// Going up a level costs as many points as the level you are at; points you can't spend are lost.
+const upgradeCost = (g) => GEAR_RULES.upgradeCost[g.level];
 function rewardTargets() {
-  return state.gear.filter((g) => g.level < 4);
+  return state.gear.filter((g) => g.level < 4 && upgradeCost(g) <= state.play.points);
 }
 
 // Any card you still have can soak damage.
@@ -613,8 +613,8 @@ function onGearClick(g) {
     else checkSoak();
     render();
   } else if (P.phase === "reward" && rewardTargets().includes(g)) {
+    P.points -= upgradeCost(g);
     stepGear(g, 1);
-    P.points--;
     P.log.push(`${g.def.icon} ${itemName(g)} goes up to level ${g.level}.`);
     if (!P.points || !rewardTargets().length) afterReward();
     render();
@@ -753,8 +753,8 @@ function renderPlay(byType, solved, sit) {
     const g = roleCard("Guard");
     prompt = `<b>${d.kind === "early" ? "Early hit (they acted first)" : "Late hit (the escalation)"}: ${d.left} damage to soak.</b> Click any card to turn it down a level and soak its 🛡${g ? `; the Guard soaks the value in brackets (${esc(itemName(g))}: ${soakValue(g)})` : ""}. A card soaking at level 1 is lost.`;
   } else if (P.phase === "reward") {
-    prompt = `<b>${P.result === "won" ? "Success" : "Not enough, but you learn"}: ${emo("⬆️")} ${P.points} upgrade${P.points > 1 ? "s" : ""} left.</b> Click equipment to turn it up a level.`;
-    buttons = `<button type="button" id="btn-skip">Keep the rest</button>`;
+    prompt = `<b>${P.result === "won" ? "Success" : "Not enough, but you learn"}: ${emo("⬆️")} ${P.points} point${P.points > 1 ? "s" : ""} left.</b> Click equipment to turn it up a level: it costs the level it is at (1→2 costs 1, 2→3 costs 2, 3→4 costs 3). Points you don't spend are lost.`;
+    buttons = `<button type="button" id="btn-skip">Done upgrading</button>`;
   } else if (P.phase === "won") prompt = "<b>Situation resolved.</b> Move on to the next one.";
   else if (P.phase === "victory") prompt = "<b>Act III is resolved: the story is yours. You win!</b> Start a new run to play again.";
   else if (P.phase === "over") prompt = `<b>The game is lost.</b> ${esc(P.log[P.log.length - 1] || "")} Start a new run.`;

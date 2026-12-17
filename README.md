@@ -52,8 +52,9 @@ next situation only after you succeed; succeed at Act III and you win.
    elements the situation marks + whose + corner is the Main's approach (that corner lights up gold on the card). Each escalation names
    one of the other two elements with a −: while that escalation is active, 2 comes off if that
    element's − corner is the Main's approach. No other corners count.
-4. Every attempt pays the upgrades printed on the situation card (⬆️ 1–3), win or lose. Each
-   turns one item up a level.
+4. Every attempt pays the upgrade points printed on the situation card (⬆️ 2), win or lose.
+   Going up a level costs the level the card is at: 1→2 costs 1, 2→3 costs 2, 3→4 costs 3.
+   Spend them at once; points you can't spend are lost. Each card prints its level as "Level N".
    - **Success:** the situation is resolved. Move on to the next one.
    - **First failure:** after upgrading, choose one escalation, left or right, to activate. Try again.
    - **Second failure:** after upgrading, the other escalation goes on too. Try again.
@@ -70,6 +71,15 @@ next situation only after you succeed; succeed at Act III and you win.
 
 6. Your equipment carries over from situation to situation as it is, upgraded or worn: the
    four cards you are dealt at the start are the ones you have all game.
+
+## Balance
+
+`node tools/sim.js [games]` plays thousands of three-act games with a player who picks the best
+order each attempt, and prints how many get through each act. The difficulties are tuned so about
+90% get through Act I, 70% through Act II and 50% win. Most situations are difficulty 5 in Act I,
+6 in Act II and 6–7 in Act III; a few in each act are one harder. Pass a JSON string as the second
+argument to try other numbers, e.g. `node tools/sim.js 20000 '{"diff":[0,1,0]}'` (see the top
+of the file).
 
 ## Keeping track without markers
 

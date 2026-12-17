@@ -385,9 +385,7 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-si
   font-size: 21cqw; line-height: 1; z-index: 1;
 }
 .gname { font-size: 5.2cqw; line-height: 1.1; padding-right: 11cqw; }  /* clear of the icon on the centre line */
-.pips { display: flex; gap: 1.2cqw; }
-.pips i { width: 3cqw; height: 3cqw; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.6) inset; }
-.pips i.on { background: #f2c14e; box-shadow: none; }
+.glevel { font-size: 3.8cqw; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #f2c14e; }
 .gvals { display: flex; align-items: center; gap: 1.2cqw; }
 .gv { display: inline-flex; align-items: center; gap: 1.2cqw; font-size: 7cqw;
   background: rgba(255,255,255,.1); border-radius: 2cqw; padding: 0.6cqw 1.8cqw; }

@@ -19,6 +19,7 @@ const GEAR_RULES = {
   startLevel: 2,
   hand: 4,               // equipment cards you carry, all game
   guardBonus: 1,         // the Guard card soaks this much more than its guard value
+  upgradeCost: [0, 1, 2, 3], // upgrade points to go up from each level: 1→2 costs 1, 2→3 costs 2, 3→4 costs 3
 };
 
 const ROLES = ["Main", "Match", "Boost", "Guard"];
