@@ -39,6 +39,10 @@ then an Act II, then an Act III, so a typical game is three situations. For a lo
 two or three Act IIs (the setting under the buttons applies to the next run). You move on to the
 next situation only after you succeed; succeed at Act III and you win.
 
+**Score.** When you win, your score is twice the levels of the equipment cards you still hold;
+leftover upgrade points count for nothing, so spend the last reward too. Cards at Level 3, 3, 2
+and 1 score 2 × (3 + 3 + 2 + 1) = 18. In the simulator a winning score is usually 18–22.
+
 ## Resolving a situation
 
 1. The cast is already set (turn the fan from its corners if you want a different one).

@@ -573,7 +573,14 @@ function startReward() {
 function afterReward() {
   const P = state.play;
   // Success at Act III ends the story: the game is won.
-  if (P.result === "won") { P.phase = card(state.stack[0]).act === 3 ? "victory" : "won"; return; }
+  if (P.result === "won") {
+    if (card(state.stack[0]).act === 3) {
+      P.phase = "victory";
+      P.score = finalScore();
+      P.log.push(`You win. Score ${P.score.total}: ${P.score.text}.`);
+    } else P.phase = "won";
+    return;
+  }
   if (activeCount() === 0) P.phase = "pick";
   else activate(P.active[0] ? 1 : 0);
 }
@@ -685,6 +692,14 @@ function nextHit() {
   P.damage = null;
   if (kind === "early") startReward();
   else afterGuard();
+}
+
+// Winning Act III scores twice the levels of the cards you still hold; leftover points count for
+// nothing, so it pays to spend the last reward too.
+function finalScore() {
+  const levels = state.gear.map((g) => g.level);
+  const sum = levels.reduce((s, l) => s + l, 0);
+  return { total: 2 * sum, text: `2 × (${levels.join(" + ") || 0})` };
 }
 
 function skipReward() {
@@ -811,10 +826,10 @@ function renderPlay(byType, solved, sit) {
     const g = roleCard("Guard");
     prompt = `<b>${d.kind === "early" ? "Early hit (they acted first)" : "Late hit (the escalation)"}: ${d.left} damage to soak.</b> Click a card with a <b class="down">red border</b> to see it turned down a level, soaking its 🛡${g ? `; the Guard soaks the value in brackets (${esc(itemName(g))}: ${soakValue(g)})` : ""}. A card soaking at level 1 is lost.`;
   } else if (P.phase === "reward") {
-    prompt = `<b>${P.result === "won" ? "Success" : "Not enough, but you learn"}: ${emo("⬆️")} ${P.points} point${P.points > 1 ? "s" : ""} left.</b> Click a card with a <b class="up">green border</b> to see it turned up a level: it costs the level it is at (1→2 costs 1, 2→3 costs 2, 3→4 costs 3). Points you don't spend are lost.`;
+    prompt = `<b>${P.result === "won" ? "Success" : "Not enough, but you learn"}: ${emo("⬆️")} ${P.points} point${P.points > 1 ? "s" : ""} left.</b> Click a card with a <b class="up">green border</b> to see it turned up a level: it costs the level it is at (1→2 costs 1, 2→3 costs 2, 3→4 costs 3). ${P.result === "won" && sit.act === 3 ? "This is the last reward: each level counts 2 toward your score, and unspent points count for nothing." : "Points you don't spend are lost."}`;
     buttons = `<button type="button" id="btn-skip">Done upgrading</button>`;
   } else if (P.phase === "won") prompt = "<b>Situation resolved.</b> Move on to the next one.";
-  else if (P.phase === "victory") prompt = "<b>Act III is resolved: the story is yours. You win!</b> Start a new run to play again.";
+  else if (P.phase === "victory") prompt = `<b>Act III is resolved: the story is yours. You win!</b> <span class="score">Score <b>${P.score.total}</b></span> = ${P.score.text}. Start a new run to play again.`;
   else if (P.phase === "over") prompt = `<b>The game is lost.</b> ${esc(P.log[P.log.length - 1] || "")} Start a new run.`;
   els.prompt.innerHTML = prompt;
   $("btn-next").disabled = P.phase !== "won";

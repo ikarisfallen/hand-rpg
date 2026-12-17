@@ -104,7 +104,7 @@ function soak(gear, order, dmg) {
 function upgrade(gear, points) {
   for (;;) {
     const can = gear.filter((g) => g.level < 4 && upgradeCost[g.level] <= points);
-    if (!can.length) return;
+    if (!can.length) return points;
     can.sort((x, y) => x.level - y.level || y.def.value[x.level] - x.def.value[x.level]);
     points -= upgradeCost[can[0].level];
     can[0].level++;
@@ -135,7 +135,12 @@ function play() {
       if (!p.ok && active[0] && active[1]) return a;
       if (!p.fast && !soak(gear, order, sit.damage)) return a;
       upgrade(gear, sit.reward);
-      if (p.ok) { rec.passed++; break; }
+      if (p.ok) {
+        rec.passed++;
+        // Winning Act III scores twice the levels of the cards still held.
+        if (a === 2) scores.push(2 * gear.reduce((t, g) => t + g.level, 0));
+        break;
+      }
       // Choose the escalation that hurts least: the one whose best play afterwards scores more.
       let k = active[0] ? 1 : active[1] ? 0 : null;
       if (k === null) {
@@ -150,10 +155,16 @@ function play() {
 }
 
 const perCard = {};
+const scores = [];
 const reached = [0, 0, 0, 0];
 for (let i = 0; i < N; i++) reached[play()]++;
 const through = (n) => reached.slice(n).reduce((s, x) => s + x, 0) / N;
 const pct = (x) => (100 * x).toFixed(1) + "%";
 console.log(`Act I ${pct(through(1))}  Act II ${pct(through(2))}  Act III (win) ${pct(through(3))}   (${N} games)`);
+if (scores.length) {
+  const sorted = scores.slice().sort((x, y) => x - y), q = (f) => sorted[Math.floor(f * (sorted.length - 1))];
+  const avg = scores.reduce((t, x) => t + x, 0) / scores.length;
+  console.log(`Score on a win: average ${avg.toFixed(1)}, middle half ${q(0.25)}–${q(0.75)}, range ${sorted[0]}–${sorted.at(-1)}`);
+}
 if (O.cards) for (const [t, r] of Object.entries(perCard).sort((x, y) => x[1].act - y[1].act || x[1].passed / x[1].seen - y[1].passed / y[1].seen))
   console.log(`  ${["I", "II", "III"][r.act - 1].padEnd(3)} ${pct(r.passed / r.seen).padStart(6)}  d${r.stats.difficulty} p${r.stats.pace} x${r.stats.damage} r${r.stats.reward}  ${t}`);
