@@ -32,6 +32,14 @@ python tools/serve.py
 Then go to http://localhost:5175. The page reloads itself when a file changes. Add `?seed=7`
 to replay a particular shuffle.
 
+### On a phone, as an app
+
+Open https://ikarisfallen.github.io/hand-rpg/ and add it to your home screen: in Chrome on
+Android, menu ⋮ → **Add to Home screen** (or **Install app**); in Safari on iPhone, Share →
+**Add to Home Screen**. Started from the home screen it opens full screen with no address bar,
+and it plays offline (`manifest.webmanifest`, `sw.js`, `icons/`). When you're online it picks up
+the latest version each time it loads.
+
 ## A story in acts
 
 Every situation card is marked **Act I**, **Act II** or **Act III**. A game is one story: an Act I,

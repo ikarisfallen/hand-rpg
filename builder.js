@@ -955,4 +955,6 @@ init();
       })
       .catch(() => {});
   if (["localhost", "127.0.0.1"].includes(location.hostname)) poll();   // only under tools/serve.py
+  // Installable app (see sw.js). Not under tools/serve.py, where live reload wants fresh files.
+  else if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
