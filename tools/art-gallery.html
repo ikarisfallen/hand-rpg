@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Element art</title>
+<style>body{background:#1c1814;color:#e8dcc4;font:12px system-ui;margin:12px}h2{margin:14px 0 6px}
+.g{display:flex;flex-wrap:wrap;gap:6px}.g div{width:84px;text-align:center}.g svg{width:84px;height:84px;display:block;border-radius:6px}</style></head>
+<body><div id="out"></div>
+<script src="../cards.js"></script><script src="../equipment.js"></script><script src="../sets/lotr.js"></script><script src="../sets/marvel.js"></script>
+<script src="../art-people.js"></script><script src="../art.js"></script>
+<script>
+// Every element's picture, set by set (open via tools/serve.py: /tools/art-gallery.html).
+const out = document.getElementById("out");
+for (const [k, s] of Object.entries(CARD_SETS)) for (const t of ["ally", "enemy", "object", "place"]) {
+  out.insertAdjacentHTML("beforeend", `<h2>${s.label}: ${t}</h2><div class="g">${s.names[t].map((n) => { const name = Array.isArray(n) ? n[1] : n; return `<div>${ART(k, t, name)}${name}</div>`; }).join("")}</div>`);
+}
+</script></body></html>

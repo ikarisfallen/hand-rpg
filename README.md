@@ -124,5 +124,9 @@ both hands up and pick up later:
 - `sets/`: the other card sets, Lord of the Rings and Marvel, each with its own equipment.
 - `equipment.js`: the Original equipment, its rule values (start level, hand size, Guard bonus,
   upgrade costs), and `gearFor` / `dealGear` for the sets in play.
+- `art.js`, `art-people.js`: a flat vector picture for every element, drawn in code in the
+  style of card-rpg (its portraits, plus beasts, objects and places). Each shows in its band
+  beside the name. `tools/art-gallery.html` shows them all. The middle of the element side
+  names only the card's set and act, so you can pick a situation without seeing it.
 - `builder.js`: the stack, the fan, the equipment, scoring approaches, guarding and upgrading.
 - `style.css`, `index.html`: the page.

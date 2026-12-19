@@ -88,6 +88,7 @@ function buildCard(c) {
           <div class="band" style="--c:${info.color}">
             <span class="bsign plus">+</span>
             <span class="txt"><small>${info.label}</small><span class="who">${who}</span></span>
+            <span class="art">${ART(c.set, e.type, e.name)}</span>
             <span class="bsign minus">−</span>
           </div>
         </div>`;
@@ -106,7 +107,7 @@ function buildCard(c) {
     </div>
     <div class="face back">
       ${edges}
-      <div class="center"><div><span class="num">${c.number}</span>${esc(c.title)}</div></div>
+      <div class="center"><div class="diag"><span class="setname">${esc(CARD_SETS[c.set].label)}</span><span class="actname">Act ${["I", "II", "III"][c.act - 1]}</span></div></div>
     </div>`;
 
   el.addEventListener("click", (ev) => onCardClick(c.id, ev));
@@ -145,6 +146,36 @@ const TRACK_MARKS = [["l r", 0], ["r", 1], ["", 2], ["l", 3]]
     .map((h) => `<i class="mk ${h === "l" ? "right" : "left"}"></i>`).join("")}</div>`).join("");
 // Turn for each state: none, left, both, right.
 const trackTurn = ([l, r]) => (l && r ? 180 : l ? 270 : r ? 90 : 0);
+
+// Change a card's position at once, with no animation.
+function snap(el, change) {
+  el.style.transition = "none";
+  change();
+  void el.offsetWidth;
+  el.style.transition = "";
+}
+
+// The tracker, under the situation, moves as you would move it in the hand: tucked right in
+// while no escalation is active; when that changes, it is pushed back in, turned while hidden,
+// and slid out again just far enough for the marks of the active escalations to show.
+const TRACK_OUT = "calc(var(--card) * 0.05)";
+function setTracker(el, turn) {
+  const out = turn ? TRACK_OUT : "0px";
+  if (el.dataset.turn === undefined) {
+    // Just tucked under a new situation: put it in place at once.
+    el.dataset.turn = turn;
+    snap(el, () => { el.style.setProperty("--rot", turn + "deg"); el.style.setProperty("--flip", "0deg"); el.style.setProperty("--dy", out); });
+    return;
+  }
+  if (+el.dataset.turn === turn) return;
+  el.dataset.turn = turn;
+  clearTimeout(el.trackTimer);
+  el.style.setProperty("--dy", "0px");               // push it back in
+  el.trackTimer = setTimeout(() => {
+    snap(el, () => el.style.setProperty("--rot", turn + "deg"));   // turn it, hidden
+    el.style.setProperty("--dy", out);               // and slide it out
+  }, 300);
+}
 
 // ---------- Building the equipment cards ----------
 
@@ -196,9 +227,10 @@ function dragGear(el, g) {
     if (!drag) return;
     const z = state.zoom || 1;   // the pointer moves in screen pixels; the table is zoomed
     const mx = (ev.clientX - drag.x) / z, my = (ev.clientY - drag.y) / z;
-    if (!drag.moved && Math.hypot(mx, my) < 6) return;
+    // A press that wanders a little is still a click (fingers and trackpads always wander),
+    // and while the roles are fixed (soaking, upgrading) any press is a click.
+    if (!drag.moved && (Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 10 || !canChange())) return;
     if (!drag.moved) {
-      if (!canChange()) { drag = null; return; }
       drag.moved = true;
       el.classList.add("dragging");
     }
@@ -214,9 +246,11 @@ function dragGear(el, g) {
     el.style.translate = `${mx - (to - drag.from) * half()}px ${my}px`;
     document.querySelectorAll("#gear-hand .roles").forEach((r, k) => r.classList.toggle("drop", k === to));
   });
-  const end = () => {
+  const end = (ev) => {
     if (!drag) return;
-    const clicked = !drag.moved;
+    // A click counts if you let go over the same card.
+    const over = ev && document.elementFromPoint(ev.clientX, ev.clientY);
+    const clicked = !drag.moved && (!over || over.closest(".card.gear") === el);
     drag = null;
     el.classList.remove("dragging");
     el.style.translate = "";
@@ -225,7 +259,7 @@ function dragGear(el, g) {
     else render();
   };
   el.addEventListener("pointerup", end);
-  el.addEventListener("pointercancel", () => { if (drag) drag.moved = true; end(); });
+  el.addEventListener("pointercancel", () => { if (drag) drag.moved = true; end(null); });
 }
 
 // The role names above the right hand: whichever card sits under a name plays that role.
@@ -739,7 +773,7 @@ function render() {
 
   state.stack.forEach((id, i) => {
     const el = els.cards[id];
-    el.classList.remove("situation", "fan", "rest", "ok", "clash", "locked");
+    el.classList.remove("situation", "fan", "rest", "tracker", "ok", "clash", "locked");
     el.querySelectorAll(".edge.plus-hit").forEach((x) => x.classList.remove("plus-hit"));
     let slot, dy = 0, dx = 0, flip = 180, z;
     if (i === 0) {
@@ -766,11 +800,19 @@ function render() {
     }
     el.style.setProperty("--slot", slot);
     el.style.setProperty("--dx", dx + "px");
-    const tracker = el.classList.contains("tracker");
-    el.style.setProperty("--dy", tracker ? "calc(var(--card) * 0.024)" : dy + "px");
-    el.style.setProperty("--rot", (tracker ? trackTurn(P.active) : state.rot[id]) + "deg");
-    el.style.setProperty("--flip", flip + "deg");
     el.style.zIndex = z;
+    if (el.classList.contains("tracker")) return setTracker(el, trackTurn(P.active));
+    if (el.dataset.turn !== undefined) {
+      // No longer the tracker (it is the next situation now): it was turned back while still
+      // hidden, so it doesn't spin in view.
+      delete el.dataset.turn;
+      clearTimeout(el.trackTimer);
+      snap(el, () => { el.style.setProperty("--dy", dy + "px"); el.style.setProperty("--rot", state.rot[id] + "deg"); el.style.setProperty("--flip", flip + "deg"); });
+      return;
+    }
+    el.style.setProperty("--dy", dy + "px");
+    el.style.setProperty("--rot", state.rot[id] + "deg");
+    el.style.setProperty("--flip", flip + "deg");
   });
   els.hand.classList.toggle("locked", P.locked);
   els.hand.classList.toggle("picking", P.phase === "pick");

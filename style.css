@@ -194,7 +194,6 @@ html, body {
   color: rgba(43,33,24,.55);
   text-align: center;
 }
-.back .center .num { font-size: 9cqw; font-weight: 800; color: rgba(43,33,24,.35); display: block; }
 
 /* ---------- Situation side ---------- */
 
@@ -408,8 +407,10 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-si
 /* Red: clicking turns it down (soaking a hit). Green: clicking turns it up (spending points). */
 .card.gear.can-guard .face { box-shadow: 0 0 0 4px #e0473a, 0 0 14px 2px rgba(224,71,58,.6), 0 6px 18px rgba(0,0,0,.45); }
 .card.gear.can-upgrade .face { box-shadow: 0 0 0 4px #4fd06e, 0 0 14px 2px rgba(79,208,110,.55), 0 6px 18px rgba(0,0,0,.45); }
-/* Every equipment card hops up a little under the pointer. */
-.card.gear:hover { translate: 0 calc(var(--card) * -0.06); }
+/* Every equipment card hops up a little under the pointer. Only its faces move: the card's own
+   box stays put, so the pointer stays over it and the card doesn't jitter at its bottom edge. */
+.card.gear > .face { transition: translate 0.15s; }
+.card.gear:hover > .face { translate: 0 calc(var(--card) * -0.06); }
 
 #hand.locked .turns button { pointer-events: none; }
 
@@ -596,9 +597,9 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-si
 
 /* Escalation tracker marks (rows of triangles) along the outer edges of the situation side (see TRACK_MARKS). */
 .front .track { position: absolute; inset: 0; transform: rotate(calc(var(--e) * 90deg)); pointer-events: none; z-index: 2; }
-.front .track .mk { position: absolute; top: 0; width: 50%; height: 2.4cqw;
+.front .track .mk { position: absolute; top: 0; width: 50%; height: 3.2cqw;
   /* A row of black triangles, base on the edge, pointing in towards the escalation. */
-  background: conic-gradient(from -45deg at 50% 100%, #1d1712 90deg, transparent 0) 0 0 / 4.8cqw 2.4cqw repeat-x; }
+  background: conic-gradient(from -45deg at 50% 100%, #1d1712 90deg, transparent 0) 0 0 / 6.4cqw 3.2cqw repeat-x; }
 .front .track .mk.left { left: 0; }
 .front .track .mk.right { right: 0; }
 
@@ -674,7 +675,27 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-si
 
 /* The tracker turns in place, without swinging round behind the situation: in the hand you'd
    slide it out, turn it and tuck it back. */
-.card.tracker { transition: none; }
+.card.tracker { transition: transform 0.28s ease-in-out; }
 /* While choosing an escalation, the two on the situation card can be clicked. */
 #hand.picking .card.situation { cursor: pointer; }
 #hand.picking .card.situation .etext { box-shadow: 0 0 0 2px #e0473a inset; }
+
+/* Each band's picture of its element, at the right end, next to the −: name left, art right. */
+.band .art { flex: none; width: calc(var(--band) - 2.4cqw); height: calc(var(--band) - 2.4cqw); border-radius: 1.6cqw; overflow: hidden;
+  box-shadow: 0 0 0 0.5cqw rgba(255,255,255,.75), 0 1px 3px rgba(0,0,0,.4); }
+.band .art svg { width: 100%; height: 100%; display: block; }
+.band .txt { align-items: flex-start; text-align: left; }
+.band .who { align-items: flex-start; }
+.band { gap: 1.2cqw; padding: 0 1.4cqw; }
+.band .txt { gap: 0.2cqw; }
+.band small { font-size: 2.7cqw; letter-spacing: .1em; }
+.band .who b, .band .who:has(.cpt) b { font-size: 4.3cqw; white-space: normal; line-height: 1.02; }
+.band .who .cpt { font-size: 3.2cqw; white-space: normal; line-height: 1.05; }
+
+/* The middle of the element side names only the set and the act, on the diagonal: you can pick
+   a situation from an act without seeing which one it is. */
+.back .center { border: none; }
+.back .center .diag { transform: rotate(-45deg); display: flex; flex-direction: column; align-items: center; gap: 0.6cqw;
+  color: rgba(43,33,24,.5); line-height: 1; white-space: nowrap; }
+.back .center .setname { font-size: 4.2cqw; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.back .center .actname { font-size: 9cqw; font-weight: 800; font-family: Georgia, serif; }

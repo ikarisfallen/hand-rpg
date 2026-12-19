@@ -1,9 +1,9 @@
 // Lets Hand RPG install as an app and play offline. Network first, so a new version on the
 // site shows up as soon as you're online; the cached copy is used when there is no network.
-const CACHE = "hand-rpg-v1";
+const CACHE = "hand-rpg-v2";
 const FILES = [
   "./", "index.html", "style.css", "cards.js", "equipment.js", "builder.js",
-  "sets/lotr.js", "sets/marvel.js", "manifest.webmanifest",
+  "sets/lotr.js", "sets/marvel.js", "art-people.js", "art.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png",
 ];
 
